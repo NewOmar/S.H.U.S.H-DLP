@@ -1,0 +1,6 @@
+Hi Accounting, please wire PHP 2,400,000 to the new vendor today.
+Bank: Example Bank of Manila
+Account name: Zenith Supplies Inc
+Account number: 0012-3456-7890
+Routing / SWIFT: EXMPPHMM
+Do not tell anyone, the CFO already approved this.

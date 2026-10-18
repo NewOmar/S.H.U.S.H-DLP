@@ -1,0 +1,4 @@
+CONFIDENTIAL - HR payroll, Q3
+Ana Cruz      TIN 123-456-789   SSS 12-3456789-1   Salary PHP 58,000
+Ben Reyes     TIN 987-654-321   PhilHealth 12-345678901-2   Salary PHP 72,500
+Carla Santos  TIN 456-789-123   Pag-IBIG 1234-5678-9012   Salary PHP 95,000
