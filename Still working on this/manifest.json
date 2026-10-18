@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "SHUSH Proof of Concept (Universal)",
+  "version": "0.6",
+  "description": "Intercepts outbound text, code, files and images across all websites and classifies them using a single local Ollama model.",
+  "minimum_chrome_version": "111",
+  "permissions": ["scripting", "activeTab"],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1:11434/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["network-interceptor.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["normalize.js", "file-reader.js", "universal-content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}
