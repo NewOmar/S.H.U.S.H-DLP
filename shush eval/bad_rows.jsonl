@@ -1,0 +1,2 @@
+{"id": "B001", "channel": "email", "text": "Hi Ana, the meeting is moved to 3 PM tomorrow.", "label": "SAFE", "source": "researcher-built", "explicitness": "explicit", "modality": "text", "size_bucket": "short", "validated": true}
+{"id": "B002", "channel": "ai_prompt", "text": "Explain the difference between TCP and UDP in simple terms.", "label": "", "source": "researcher-built", "explicitness": "explicit", "modality": "text", "size_bucket": "short", "validated": true}
