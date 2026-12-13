@@ -1,4 +1,4 @@
-// universal-content.js -- SHUSH content script (isolated world, every site, every frame)
+// universal-content.js -- SHUSH content script (isolated world, supported sites)
 //
 // Layers:
 //   1. UI layer      Send button / Enter / form submit  -> classify typed text or code first
@@ -7,19 +7,16 @@
 //   4. Typing-time   pre-classifies while the user types so Send is usually instant
 
 // ---------- Enforcement config ----------
-// UI layer and file gate always block on a BLOCK verdict.
-// Network layer, per channel: "block" = stop the request, "warn" = let it through with a warning.
 const NETWORK_ENFORCEMENT = { email: "block", ai_prompt: "block", other: "warn" };
-// Files that cannot be read (scanned PDF, unknown binary): block on sensitive channels, warn elsewhere
 const UNREADABLE_ENFORCEMENT = { email: "block", ai_prompt: "block", other: "warn" };
-const MIN_UI_CHARS = 8;   // ignore trivial inputs (search boxes etc.)
+const MIN_UI_CHARS = 8;  
 
 const pendingSends = new Map();
 
 // ---------- Approvals (so the same content is never classified twice) ----------
 
 const approvedTexts = [];
-const approvedFiles = new Map(); // fingerprint -> time
+const approvedFiles = new Map(); 
 const APPROVAL_TTL_MS = 120000;
 
 function normForCompare(str) {
