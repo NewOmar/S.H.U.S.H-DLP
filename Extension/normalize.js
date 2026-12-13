@@ -22,6 +22,29 @@ function detectModality(text) {
   return hits >= 3 && hits / lines.length >= 0.4 ? "code" : "text";
 }
 
+// displays in console devetools
+function logNormalizedOutboundContent(payload) {
+  console.group(`[SHUSH] Normalized outbound content (${payload.channel}/${payload.layer})`);
+  console.log("schema:", payload.schema);
+  console.log("id:", payload.id);
+  console.log("timestamp:", payload.timestamp);
+  console.log("source:", payload.source);
+  console.log("channel:", payload.channel);
+  console.log("modality:", payload.modality);
+  console.log("layer:", payload.layer);
+  console.log("text:", payload.text);
+  console.log("image_b64:", payload.image_b64);
+  console.log("filename:", payload.filename);
+  console.log("mime:", payload.mime);
+  console.log("size:", payload.size);
+  console.log("dims:", payload.dims);
+  console.log("truncated:", payload.truncated);
+  console.log("length:", payload.length);
+  console.log("tokens_est:", payload.tokens_est);
+  console.log("destination_domain:", payload.destination_domain);
+  console.groupEnd();
+}
+
 function normalizeOutboundContent({
   source, channel, text = "", modality, layer = "ui",
   filename = null, mime = null, size = null,
@@ -51,6 +74,7 @@ function normalizeOutboundContent({
 }
 
 // Used to measure schema conformance rate
+// for diagnostic purposes only; not used in production
 function isCanonical(p) {
   return !!p && p.schema === SHUSH_SCHEMA_VERSION && typeof p.id === "string" &&
     ["email", "ai_prompt", "other"].includes(p.channel) &&
