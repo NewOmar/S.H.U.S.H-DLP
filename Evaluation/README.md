@@ -27,7 +27,3 @@ The evaluation runner supports only **B** (unified model without channel context
 `run_eval.js` resumes by skipping IDs already present in its output file. Use the same dataset, configuration, model, and prompt to resume. For a genuinely fresh run or changed settings, first move or rename only that configuration's result file in `results/`; do not combine predictions from different setups. `score.js` writes/overwrites `results/scores_summary.csv`.
 
 The dataset-building scripts write generated datasets and reports to `datasets/`. Rebuilding v3 requires its Python dependencies and upstream datasets, and overwrites the corresponding named files in `datasets/`; retain a copy first if the current dataset must remain frozen.
-
-## Preserved result sets
-
-`FINAL_V3_RESULTS/` remains unchanged and contains the score set used in the paper. The former root-level B/C outputs were moved to `results/prior_root_outputs/` without editing. They contain the same 1,202 record IDs but different predictions and metrics from `FINAL_V3_RESULTS`; treat them as a separate rerun, not as duplicates or replacements for the frozen final result. Compare datasets, model/runtime details, and code settings before interpreting the difference.
