@@ -3,6 +3,7 @@ import json
 import random
 from pathlib import Path
 
+DATA_DIR = Path(__file__).resolve().parent / "datasets"
 random.seed(20261211)
 
 groups = {
@@ -12,7 +13,7 @@ groups = {
     ("ai_prompt", "SAFE"): []
 }
 
-with open("shush_eval_1202_v3.jsonl", encoding="utf-8") as f:
+with open(DATA_DIR / "shush_eval_1202_v3.jsonl", encoding="utf-8") as f:
     for line in f:
         row = json.loads(line)
         groups[(row["channel"], row["label"])].append(row)
@@ -26,7 +27,7 @@ for key, records in groups.items():
 
 random.shuffle(pilot)
 
-with open("pilot_60.jsonl", "w", encoding="utf-8") as f:
+with open(DATA_DIR / "pilot_60.jsonl", "w", encoding="utf-8") as f:
     for row in pilot:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 

@@ -10,6 +10,9 @@ from collections import Counter
 from pathlib import Path
 from datasets import load_dataset
 
+DATA_DIR = Path(__file__).resolve().parent / "datasets"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 SEED = 20261211
 random.seed(SEED)
 MIN_CHARS, MAX_CHARS = 20, 6000
@@ -349,7 +352,7 @@ def main():
     # Exact text deduplication and split leakage checks, including the user's
     # previously curated sample dataset when it is present in this folder.
     reference_hashes = set()
-    reference_files = sorted(set(Path('.').glob('sample_dataset*.jsonl')))
+    reference_files = sorted(DATA_DIR.glob("sample_dataset*.jsonl"))
     for ref_path in reference_files:
         for line in ref_path.read_text(encoding='utf-8').splitlines():
             try:
@@ -403,14 +406,14 @@ def main():
         if r["size_bucket"] != bucket(r["text"]): raise SystemExit("Incorrect size bucket")
 
     for filename, rows in ((OUT_EVAL, evaluation), (OUT_DEV, dev)):
-        with open(filename, "w", encoding="utf-8") as f:
+        with open(DATA_DIR / filename, "w", encoding="utf-8") as f:
             for r in rows: f.write(json.dumps(r, ensure_ascii=False) + "\n")
         print("Wrote", filename)
 
     review_fields = ["id", "channel", "label", "source", "category", "explicitness", "modality",
                      "size_bucket", "difficulty", "family_id", "payload_hash", "text",
                      "review_label", "review_notes", "reviewer"]
-    with open(OUT_REVIEW, "w", encoding="utf-8-sig", newline="") as f:
+    with open(DATA_DIR / OUT_REVIEW, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=review_fields); w.writeheader()
         for r in evaluation: w.writerow({k: r.get(k, "") for k in review_fields})
     print("Wrote", OUT_REVIEW)
@@ -453,7 +456,7 @@ def main():
         "- This dataset supports a controlled demonstration, not a claim of broad real-world detection performance.",
         "", "## Output files", f"- {OUT_EVAL}", f"- {OUT_DEV}", f"- {OUT_REVIEW}", f"- {OUT_REPORT}",
     ]
-    Path(OUT_REPORT).write_text("\n".join(report), encoding="utf-8")
+    (DATA_DIR / OUT_REPORT).write_text("\n".join(report), encoding="utf-8")
     print("Wrote", OUT_REPORT)
     print("Integrity: 1202 eval, 100 dev; no duplicate texts or split overlap.")
     print("Sensitive payloads isolated:", len(set(phs)))

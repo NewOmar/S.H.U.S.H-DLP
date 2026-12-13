@@ -3,11 +3,22 @@
 // SENSITIVE is the "positive" class. BLOCK means the system flagged it.
 //
 // Usage:
-//   node score.js results_A_x.jsonl results_B_x.jsonl results_C_x.jsonl
+//   node score.js results_B_x.jsonl results_C_x.jsonl
 //   node score.js results_C_x.jsonl --expect 1202       (also check the row count)
 //   node score.js --selftest                            (check the math on a known answer sheet)
 
 const fs = require("fs");
+const path = require("path");
+
+function resolveInput(filePath) {
+  const candidates = [
+    path.resolve(filePath),
+    path.resolve(__dirname, filePath),
+    path.resolve(__dirname, "results", filePath),
+    path.resolve(__dirname, "FINAL_V3_RESULTS", filePath),
+  ];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
 
 function readResults(filePath) {
   const lines = fs.readFileSync(filePath, "utf8").split("\n");
@@ -137,7 +148,7 @@ if (args[0] === "--selftest") {
   }
 
   if (files.length === 0) {
-    console.log("Usage: node score.js results_A.jsonl [results_B.jsonl results_C.jsonl] [--expect 1202]");
+    console.log("Usage: node score.js results_B.jsonl [results_C.jsonl] [--expect 1202]");
     process.exit(1);
   }
 
@@ -146,7 +157,12 @@ if (args[0] === "--selftest") {
   const summaryLines = ["file,rows,tp,fp,fn,tn,precision,recall,f1,leak_through,failed,avg_ms"];
 
   for (let i = 0; i < files.length; i++) {
-    const rows = readResults(files[i]);
+    const resolvedFile = resolveInput(files[i]);
+    if (!resolvedFile) {
+      console.error("Result file not found: " + files[i]);
+      process.exit(1);
+    }
+    const rows = readResults(resolvedFile);
     all[files[i]] = rows;
 
     const s = scoreRows(rows);
@@ -198,8 +214,10 @@ if (args[0] === "--selftest") {
     console.log("");
   }
 
-  fs.writeFileSync("scores_summary.csv", summaryLines.join("\n") + "\n");
-  console.log("Saved scores_summary.csv");
+  const outputDir = path.join(__dirname, "results");
+  fs.mkdirSync(outputDir, { recursive: true });
+  fs.writeFileSync(path.join(outputDir, "scores_summary.csv"), summaryLines.join("\n") + "\n");
+  console.log("Saved " + path.join(outputDir, "scores_summary.csv"));
 
   if (!completeOk) process.exit(1);
 }

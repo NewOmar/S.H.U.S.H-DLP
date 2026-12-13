@@ -44,29 +44,17 @@ const MODALITY_POLICY = {
   code: "Source code or config. Block embedded secrets, credentials, connection strings, internal hostnames, customer data in fixtures, and proprietary business logic.",
 };
 
-// The three configurations being compared
+// Runner labels B and C map to the study's two configurations.
 const CONFIGS = {
-  A: {
-    label: "A - two separate single-channel detectors",
-    useChannelContext: false,
-    separateDetectors: true,
-  },
   B: {
     label: "B - one unified model, no channel context",
     useChannelContext: false,
-    separateDetectors: false,
   },
   C: {
     label: "C - SHUSH (one unified model, channel-aware)",
     useChannelContext: true,
-    separateDetectors: false,
   },
 };
-
-// Config A: each detector is told it only handles one channel
-function detectorPrompt(channel) {
-  return DLP_SYSTEM_PROMPT + "\n\nThis detector only reviews one channel. " + CHANNEL_POLICY[channel];
-}
 
 function failVerdict(why) {
   return { action: "BLOCK", reason: why + " -- blocked as a precaution", failed: true };
@@ -141,16 +129,6 @@ function buildUserMessage(item, chunk, config) {
   return head + "\nText to classify:\n<<<\n" + chunk + "\n>>>";
 }
 
-function pickSystemPrompt(item, config) {
-  if (config.separateDetectors) return detectorPrompt(item.channel);
-  return DLP_SYSTEM_PROMPT;
-}
-
-function detectorName(item, config) {
-  if (config.separateDetectors) return item.channel + "-only detector";
-  return "shared model";
-}
-
 // ---------- Ollama ----------
 
 async function callOllama(systemPrompt, userMessage) {
@@ -198,8 +176,7 @@ async function callOllama(systemPrompt, userMessage) {
 
 async function classifyItem(item, config) {
   const parts = chunkText(item.text);
-  const systemPrompt = pickSystemPrompt(item, config);
-  const detector = detectorName(item, config);
+  const detector = "shared model";
 
   let promptPreview = "";
   let lastReason = "No sensitive data found";
@@ -210,7 +187,7 @@ async function classifyItem(item, config) {
     const userMessage = buildUserMessage(item, parts.chunks[i], config);
     if (i === 0) promptPreview = userMessage.slice(0, 300);
 
-    const verdict = await callOllama(systemPrompt, userMessage);
+    const verdict = await callOllama(DLP_SYSTEM_PROMPT, userMessage);
     chunksUsed = chunksUsed + 1;
 
     if (verdict.failed || verdict.action === "BLOCK") {
