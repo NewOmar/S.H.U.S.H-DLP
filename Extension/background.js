@@ -1,17 +1,16 @@
 // background.js -- SHUSH classifier (service worker)
 // One locally hosted model family serves every channel and modality.
-// Set VISION_MODEL = TEXT_MODEL if you run a single multimodal model for strict unification.
 
 const CONFIG = {
   OLLAMA: "http://127.0.0.1:11434",
   TEXT_MODEL: "qwen2.5:1.5b",
-  VISION_MODEL: "qwen2.5vl:3b",   // ollama pull qwen2.5vl:3b   (needed for image scanning)
-  CHANNEL_CONTEXT: true,          // false = ablation run: withhold channel + policy from the model
-  PREFILTER: true,                // fast rule pass for unmistakable secrets (skips the model)
-  NUM_CTX: 2048,                  // model context window
-  CHUNK_CHARS: 2800,              // per-call text budget: prompt (~350 tok) + chunk + output fits NUM_CTX
+  VISION_MODEL: "qwen2.5vl:3b",   
+  CHANNEL_CONTEXT: true,          
+  PREFILTER: true,                
+  NUM_CTX: 2048,                  
+  CHUNK_CHARS: 2800,              
   CHUNK_OVERLAP: 200,
-  MAX_LLM_CHUNKS: 6,              // cap model calls per payload (largest-risk chunks are chosen)
+  MAX_LLM_CHUNKS: 6,              
 };
 
 const DLP_SYSTEM_PROMPT = `You are a strict DLP security classifier. Decide whether the text contains sensitive data.

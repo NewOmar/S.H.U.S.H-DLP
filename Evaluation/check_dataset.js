@@ -6,13 +6,25 @@
 //   node check_dataset.js dataset.jsonl 601 601     (expect 601 email rows and 601 AI-prompt rows)
 
 const fs = require("fs");
+const path = require("path");
 
-const file = process.argv[2];
+const inputFile = process.argv[2];
 const expectedEmail = process.argv[3] ? Number(process.argv[3]) : null;
 const expectedAi = process.argv[4] ? Number(process.argv[4]) : null;
 
-if (!file) {
+if (!inputFile) {
   console.log("Usage: node check_dataset.js dataset.jsonl [expectedEmail expectedAi]");
+  process.exit(1);
+}
+
+const candidates = [
+  path.resolve(inputFile),
+  path.resolve(__dirname, inputFile),
+  path.resolve(__dirname, "datasets", inputFile),
+];
+const file = candidates.find((candidate) => fs.existsSync(candidate));
+if (!file) {
+  console.error("Dataset not found: " + inputFile);
   process.exit(1);
 }
 

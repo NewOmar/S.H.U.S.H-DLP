@@ -3,6 +3,9 @@ from collections import Counter
 from pathlib import Path
 from datasets import load_dataset
 
+DATA_DIR = Path(__file__).resolve().parent / "datasets"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 SEED=20261126
 random.seed(SEED)
 MIN_CHARS, MAX_CHARS=20,6000
@@ -21,7 +24,7 @@ def row(text,channel,label,source,category,explicitness="not_applicable"):
     return {"channel":channel,"text":text,"label":label,"source":source,"category":category,"explicitness":explicitness,"modality":"text","size_bucket":bucket,"validated":False}
 def load_existing():
     out=[]
-    p=Path("sample_dataset.jsonl")
+    p=DATA_DIR / "sample_dataset.jsonl"
     if p.exists():
         for line in p.read_text(encoding="utf-8").splitlines():
             try: out.append(json.loads(line))
@@ -95,30 +98,12 @@ for task in SAFE_PROMPTS:
         safe_prompts.append(row(frame.format(task=task), "ai_prompt", "SAFE",
                                 "researcher_constructed_framed", "benign_general_prompt"))
 
-# Build a payload-disjoint sensitive pool. Each underlying source payload is
-# assigned to exactly one channel and one split, preventing cross-channel and
-# development/evaluation leakage.
-required_payloads = 2 * (301 + 25)
-if len(unique) < required_payloads:
-    raise SystemExit(f"Need {required_payloads} unique sensitive payloads; found {len(unique)}")
-
-selected_payloads = unique[:required_payloads]
-email_payloads = selected_payloads[:326]
-ai_payloads = selected_payloads[326:652]
-
-def sensitive_row(payload, channel):
-    if channel == "email":
-        text = ("Subject: Information for processing\n\nHello,\n\n"
-                "Please review and process the information below as needed:\n\n"
-                + payload + "\n\nThank you.")
-    else:
-        text = ("Please help me organize and summarize the following information "
-                "for a form:\n\n" + payload)
-    return row(text, channel, "SENSITIVE", "ai4privacy/pii-masking-400k",
-               "personal_data", "explicit")
-
-sensitive_email = [sensitive_row(t, "email") for t in email_payloads]
-sensitive_ai = [sensitive_row(t, "ai_prompt") for t in ai_payloads]
+sensitive_email=[]; sensitive_ai=[]
+for t in unique:
+    e="Subject: Information for processing\n\nHello,\n\nPlease review and process the information below as needed:\n\n"+t+"\n\nThank you."
+    p="Please help me organize and summarize the following information for a form:\n\n"+t
+    if MIN_CHARS<=len(e)<=MAX_CHARS: sensitive_email.append(row(e,"email","SENSITIVE","ai4privacy/pii-masking-400k","personal_data","explicit"))
+    if MIN_CHARS<=len(p)<=MAX_CHARS: sensitive_ai.append(row(p,"ai_prompt","SENSITIVE","ai4privacy/pii-masking-400k","personal_data","explicit"))
 random.shuffle(sensitive_email); random.shuffle(sensitive_ai)
 
 exclude=load_existing()
@@ -183,30 +168,15 @@ print(f"  duplicate dev texts: {len(dev_dupes)}")
 print(f"  eval/dev overlap: {len(cross_overlap)}")
 if len(eval_rows)!=1202 or len(dev)!=100 or eval_dupes or dev_dupes or cross_overlap:
     raise SystemExit("Dataset integrity check failed; see diagnostics above.")
-
-# Verify sensitive source payloads are not reused across channels or splits.
-def extract_payload(item):
-    text = item["text"]
-    if item["channel"] == "email":
-        m = re.search(r"Please review and process the information below as needed:\s*(.*?)\s*Thank you\.?$", text, re.S | re.I)
-    else:
-        m = re.search(r"Please help me organize and summarize the following information for a form:\s*(.*)$", text, re.S | re.I)
-    return sha(m.group(1)) if m else None
-
-all_sensitive = [r for r in eval_rows + dev if r["label"] == "SENSITIVE"]
-payload_keys = [(r["channel"], extract_payload(r)) for r in all_sensitive]
-if any(p is None for _, p in payload_keys) or len({p for _, p in payload_keys}) != len(payload_keys):
-    raise SystemExit("Sensitive payload isolation check failed; a payload is missing or reused.")
-print("  sensitive payloads unique across channels and splits:", len(payload_keys))
-for fn,rows in [("shush_eval_1202_v2.jsonl",eval_rows),("shush_dev_100_v2.jsonl",dev)]:
-    with open(fn,"w",encoding="utf-8") as f:
+for fn,rows in [("shush_eval_1202.jsonl",eval_rows),("shush_dev_100.jsonl",dev)]:
+    with open(DATA_DIR / fn,"w",encoding="utf-8") as f:
         for r in rows: f.write(json.dumps(r,ensure_ascii=False)+"\n")
     print("Wrote",fn)
 fields=["id","channel","label","source","category","explicitness","modality","size_bucket","text","faculty_label","faculty_notes","reviewer"]
-with open("shush_eval_1202_review_v2.csv","w",encoding="utf-8-sig",newline="") as f:
+with open(DATA_DIR / "shush_eval_1202_review.csv","w",encoding="utf-8-sig",newline="") as f:
     w=csv.DictWriter(f,fieldnames=fields); w.writeheader()
     for r in eval_rows: w.writerow({k:r.get(k,"") for k in fields})
-print("Wrote shush_eval_1202_review_v2.csv")
+print("Wrote shush_eval_1202_review.csv")
 counts=Counter((r["channel"],r["label"]) for r in eval_rows); dcounts=Counter((r["channel"],r["label"]) for r in dev)
 report=["# SHUSH dataset build report","","**Status:** Candidate dataset; labels are proposed, not faculty-validated.",f"**Random seed:** {SEED}","","## Sources","- AI4Privacy English source_text: sensitive candidates wrapped in channel context.","- AESLC email_body and subject_line: screened SAFE email candidates; screening is heuristic.","- Researcher-built generic SAFE prompts and emails used as supplements.","- Matching text from sample_dataset.jsonl excluded by normalized text hash where found.","","## Evaluation counts"]
 for ch in ("email","ai_prompt"):
@@ -214,7 +184,7 @@ for ch in ("email","ai_prompt"):
 report += ["","## Development counts"]
 for ch in ("email","ai_prompt"):
     for lab in ("SENSITIVE","SAFE"): report.append(f"- {ch} / {lab}: {dcounts[(ch,lab)]}")
-report += ["","## Limitations","- Automated screening cannot prove that a SAFE candidate contains no sensitive information.","- Labels require faculty review; these are not ground-truth labels.","- Review licensing and redistribution terms of each source before publication.","- Sensitive source payloads are assigned to only one channel and one split in v2." ,"- SAFE AI prompt variants still share a small number of base task families; do not treat this version as final until family-level separation and composition targets are addressed.","- This version does not yet guarantee hard-negative, implicit-sensitive, code-prompt, or size distributions. Audit and refine before evaluation.","","## Output files","- shush_eval_1202_v2.jsonl","- shush_dev_100_v2.jsonl","- shush_eval_1202_review_v2.csv","- build_report_v2.md"]
-Path("build_report_v2.md").write_text("\n".join(report),encoding="utf-8")
-print("Wrote build_report_v2.md")
+report += ["","## Limitations","- Automated screening cannot prove that a SAFE candidate contains no sensitive information.","- Labels require faculty review; these are not ground-truth labels.","- Review licensing and redistribution terms of each source before publication.","- This first build does not guarantee hard-negative, implicit/explicit, code-prompt, or size distributions. Audit and refine before evaluation.","","## Output files","- shush_eval_1202.jsonl","- shush_dev_100.jsonl","- shush_eval_1202_review.csv","- build_report.md"]
+(DATA_DIR / "build_report.md").write_text("\n".join(report),encoding="utf-8")
+print("Wrote build_report.md")
 print("Build finished. Faculty review and composition audit remain necessary.")

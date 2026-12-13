@@ -3,7 +3,7 @@
 // Turns any user-selected / uploaded / pasted file into something the local model can judge:
 //   text & code files        -> text
 //   docx / xlsx / pptx / odf -> extracted text (built-in zip reader, no libraries)
-//   pdf                      -> best-effort text extraction (see note in readPdf)
+//   pdf                      -> best-effort text extraction 
 //   png/jpg/webp/gif/bmp     -> downscaled JPEG (base64) for the vision-capable model
 //   audio / video            -> skipped (outside SHUSH's text / code / image scope)
 //   anything else            -> reported as "unreadable" so the caller can fail closed
@@ -174,11 +174,7 @@ async function frReadZipDoc(file, ext) {
 }
 
 // ---------- pdf ----------
-// Best-effort and dependency-free: inflates FlateDecode streams and pulls literal text strings
-// out of Tj/TJ operators. PDFs with custom font encodings and scanned PDFs yield little or no
-// text; those are reported as unreadable so the caller can fail closed.
 
-// ASCII85 decoder (reportlab and some other generators wrap Flate streams in it)
 function frA85(u8) {
   let str = "";
   for (let i = 0; i < u8.length; i++) str += String.fromCharCode(u8[i]);
@@ -219,7 +215,6 @@ async function frReadPdf(file) {
     const end = raw.indexOf("endstream", start);
     if (end < 0) break;
     n++;
-    // Stream length: trust /Length when it is a direct number, else strip the EOL before "endstream"
     const lm = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(m[1]);
     let stop = end;
     if (lm && start + +lm[1] <= end) stop = start + +lm[1];
@@ -272,10 +267,6 @@ async function frPrepareImage(file) {
 }
 
 // ---------- main entry ----------
-// Returns one of:
-//   { skip: true }                                        out of scope, nothing to classify
-//   { unreadable: true, reason }                          could not be inspected
-//   { modality, text, image_b64?, dims?, truncated, mime } ready for normalizeOutboundContent
 
 async function readFileForDLP(file) {
   try {
@@ -321,7 +312,6 @@ async function readFileForDLP(file) {
   }
 }
 
-// Same fingerprint the page-world hook uses, so approvals match across layers
 function fileFingerprint(f) {
   return f instanceof File ? `${f.name}|${f.size}|${f.lastModified}` : `blob|${f.size}|${f.type}`;
 }

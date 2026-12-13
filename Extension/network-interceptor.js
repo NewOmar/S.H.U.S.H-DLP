@@ -17,7 +17,7 @@
   if (window.__shushNetworkHooked) return;
   try { Object.defineProperty(window, "__shushNetworkHooked", { value: true }); } catch (_) {}
 
-  const FAIL_OPEN = false;            // classifier error/timeout: false = block the request
+  const FAIL_OPEN = false;            
 
   const MIN_TYPED = 20;
   const MIN_CHUNK = 12;
@@ -29,13 +29,13 @@
   const MAX_UPLOAD = 25 * 1024 * 1024;
   const MIN_FILE = 64;
   const TEXT_TIMEOUT_MS = 30000;
-  const FILE_TIMEOUT_MS = 180000;     // scanning an image or large document can be slow
+  const FILE_TIMEOUT_MS = 180000;    
   const MAX_WS_QUEUE = 100;
 
   // ---------- 1. Remember what the user typed / attached ----------
 
-  const typed = new Map();            // element -> { t, at }
-  const userFiles = new Map();        // fingerprint -> timestamp
+  const typed = new Map();            
+  const userFiles = new Map();        
 
   function norm(s) {
     return String(s || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -180,7 +180,6 @@
     return res;
   }
 
-  // A file/blob worth scanning: only while the user recently attached something
   function addFile(b, files) {
     if (!hasRecentFiles() || files.length >= 10) return;
     if (b.size < MIN_FILE || b.size > MAX_UPLOAD) return;
@@ -208,7 +207,7 @@
       if (isText) { if (body.size <= 500000) parseText(await body.text(), out); }
       else addFile(body, files);
     } else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
-      if (hasRecentFiles()) addFile(new Blob([body]), files);   // content script sniffs the type
+      if (hasRecentFiles()) addFile(new Blob([body]), files);   
     }
     return { chunks: finalize(out), files };
   }
@@ -276,7 +275,6 @@
 
   XMLHttpRequest.prototype.send = function (body) {
     const meta = xhrMeta.get(this);
-    // Synchronous XHR can't be paused, so it is not inspected
     if ((!hasRecentTyped() && !hasRecentFiles()) || !meta || !meta.async || meta.method === "GET" || meta.method === "HEAD" || body == null) {
       return origSend.apply(this, arguments);
     }

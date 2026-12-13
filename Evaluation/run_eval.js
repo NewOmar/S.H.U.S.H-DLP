@@ -2,11 +2,11 @@
 // Runs every dataset row through one SHUSH configuration and saves the verdicts.
 //
 // Usage:
-//   node run_eval.js dataset.jsonl C            (run all rows under configuration C)
+//   node run_eval.js dataset.jsonl B            (run all rows under configuration B)
 //   node run_eval.js dataset.jsonl C 60         (run only the first 60 rows)
 //
-// Configurations: A (two separate detectors), B (unified, no channel context), C (SHUSH)
-// Output: results_<config>_<datasetname>.jsonl  (one line per row)
+// Configurations: B (unified, no channel context), C (channel-aware SHUSH)
+// Output: results/results_<config>_<datasetname>.jsonl  (one line per row)
 // If the output file already exists, finished rows are skipped, so a stopped run can continue.
 // Delete the output file to start fresh.
 
@@ -14,12 +14,27 @@ const fs = require("fs");
 const path = require("path");
 const core = require("./classifier-core.js");
 
-const file = process.argv[2];
+const inputFile = process.argv[2];
 const configName = process.argv[3];
 const limit = process.argv[4] ? Number(process.argv[4]) : null;
 
-if (!file || !core.CONFIGS[configName]) {
-  console.log("Usage: node run_eval.js dataset.jsonl A|B|C [limit]");
+function resolveInput(filePath) {
+  const candidates = [
+    path.resolve(filePath),
+    path.resolve(__dirname, filePath),
+    path.resolve(__dirname, "datasets", filePath),
+  ];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
+if (!inputFile || !core.CONFIGS[configName]) {
+  console.log("Usage: node run_eval.js dataset.jsonl B|C [limit]");
+  process.exit(1);
+}
+
+const file = resolveInput(inputFile);
+if (!file) {
+  console.error("Dataset not found: " + inputFile);
   process.exit(1);
 }
 
@@ -48,7 +63,9 @@ function readFinishedIds(outPath) {
 
 async function main() {
   const dataName = path.basename(file, ".jsonl");
-  const outPath = "results_" + configName + "_" + dataName + ".jsonl";
+  const outputDir = path.join(__dirname, "results");
+  fs.mkdirSync(outputDir, { recursive: true });
+  const outPath = path.join(outputDir, "results_" + configName + "_" + dataName + ".jsonl");
 
   let rows = readDataset(file);
   if (limit !== null) rows = rows.slice(0, limit);
