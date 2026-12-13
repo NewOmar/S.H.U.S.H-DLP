@@ -1,12 +1,12 @@
 // network-interceptor.js
 //
-// Runs in the PAGE's own JS world (manifest "world": "MAIN", document_start, all URLs, all frames)
+// Runs in the PAGE's own JS world on configured email and AI prompt sites.
 // so it wraps fetch, XMLHttpRequest, WebSocket and sendBeacon before the site grabs them.
 //
 // It only inspects a request when it carries something the USER produced on this page:
 //   - text/code they typed or pasted into a field, or
 //   - a file/image they picked, dropped or pasted.
-// Analytics and background traffic never match, so the hook is safe on every site.
+// Only content matching user-entered text or user-selected files is inspected.
 //
 // It cannot reach the extension directly, so matching content is handed to the isolated content
 // script (universal-content.js) via window.postMessage, which returns a verdict.
