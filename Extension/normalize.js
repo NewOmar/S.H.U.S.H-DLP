@@ -2,7 +2,7 @@
 //
 // Canonical content schema (SHUSH conceptual framework: "canonical content normalization").
 // Every piece of outbound content -- typed text, source code, an uploaded file or an image,
-// from any site and any layer (UI / network / file gate) -- becomes the SAME payload shape.
+// from a supported site and any layer (UI / network / file gate) -- becomes the SAME payload shape.
 // The background script and the model only ever see this shape.
 
 const SHUSH_SCHEMA_VERSION = "1.0";
